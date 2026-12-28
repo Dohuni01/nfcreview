@@ -26,6 +26,8 @@ services:
       DB_URL: jdbc:mysql://db:3306/nfcreview?serverTimezone=UTC
       DB_USERNAME: nfcreview
       DB_PASSWORD: localpass
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin1234   # 내 PC에서 돌려볼 때만 쓰는 값
       TZ: Asia/Seoul
     ports:
       - "8080:8080"

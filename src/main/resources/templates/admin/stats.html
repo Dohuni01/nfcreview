@@ -25,22 +25,23 @@
   <section class="summary">
     <div class="metric"><span>태그</span><strong th:text="${stats.taps}">0</strong></div>
     <div class="metric"><span>리뷰 버튼</span><strong th:text="${stats.clicks}">0</strong></div>
-    <div class="metric highlight"><span>전환율</span><strong th:text="|${stats.conversionPercent}%|">0%</strong></div>
+    <div class="metric highlight" th:if="${store.landingMode.name() == 'CUSTOM'}"><span>전환율</span><strong th:text="|${stats.conversionPercent}%|">0%</strong></div>
   </section>
-  <p class="help">전환율 = 리뷰 버튼 수 ÷ 태그 수. 날짜는 한국 시간 기준이에요. 실제로 리뷰를 썼는지는 네이버에서만 알 수 있어요.</p>
+  <p class="help" th:unless="${store.landingMode.name() == 'CUSTOM'}">DIRECT 모드는 태그하면 바로 리뷰로 이동해서 태그와 리뷰 버튼 수가 같아요. 그래서 전환율은 보여주지 않아요.</p>
+  <p class="help" th:if="${store.landingMode.name() == 'CUSTOM'}">전환율 = 리뷰 버튼 수 ÷ 태그 수. 날짜는 한국 시간 기준이에요. 실제로 리뷰를 썼는지는 네이버에서만 알 수 있어요.</p>
 
-  <!-- (1부) 일별 TAP/CLICK 라인 차트 -->
+  <!-- 일별 TAP/CLICK 라인 차트 -->
   <h2>일별 추이</h2>
   <div class="chart-wrap"><canvas id="daily-chart"></canvas></div>
 
-  <!-- (2부) 카드별 막대 차트 -->
+  <!-- 카드별 막대 차트 -->
   <h2>카드별 비교</h2>
   <p class="empty" th:if="${#lists.isEmpty(stats.cards)}">아직 발급한 카드가 없어요.</p>
   <div class="chart-wrap" th:unless="${#lists.isEmpty(stats.cards)}">
     <canvas id="card-chart"></canvas>
   </div>
 
-  <!-- (3부) 요일×시간 히트맵 -->
+  <!-- 요일×시간 히트맵 -->
   <h2>시간대별 태그</h2>
   <p class="help">지난 <span th:text="${stats.days}">30</span>일간 손님이 NFC를 태그한 시간대예요. 한국 시간 기준이에요.</p>
   <div class="heatmap-outer">
@@ -52,7 +53,7 @@
     </div>
   </div>
 
-  <!-- (4부) 기존 테이블: 접기/펼치기 -->
+  <!-- 기존 테이블: 접기/펼치기 -->
   <details class="section-details">
     <summary>날짜별 상세</summary>
     <div class="table-wrap">
@@ -170,7 +171,7 @@ button.danger:hover { background: #a93226; }
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 <script th:inline="javascript">
 /*<![CDATA[*/
-// (1부) 일별 라인 차트 — stats.daily는 최신순이므로 JS에서 뒤집어요
+// 일별 라인 차트 — stats.daily는 최신순이므로 JS에서 뒤집어요
 const dailyLabels = [], dailyTaps = [], dailyClicks = [];
 /*[# th:each="row : ${stats.daily}"]*/
 dailyLabels.push([[${#temporals.format(row.day, 'M/d')}]]);
@@ -200,7 +201,7 @@ new Chart(document.getElementById('daily-chart'), {
   }
 });
 
-// (2부) 카드별 막대 차트
+// 카드별 막대 차트
 const cardEl = document.getElementById('card-chart');
 if (cardEl) {
   const cardLabels = [], cardTaps = [], cardClicks = [];
@@ -227,7 +228,7 @@ if (cardEl) {
   });
 }
 
-// (3부) 요일×시간 히트맵
+// 요일×시간 히트맵
 const HEATMAP = /*[[${stats.heatmap}]]*/ [];
 const DOW = ['월', '화', '수', '목', '금', '토', '일'];
 const grid = document.getElementById('heatmap-grid');

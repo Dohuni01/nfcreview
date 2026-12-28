@@ -1,8 +1,10 @@
 package com.dohun.nfcreview;
 
 import com.dohun.nfcreview.domain.Card;
+import com.dohun.nfcreview.domain.EventType;
 import com.dohun.nfcreview.domain.LandingMode;
 import com.dohun.nfcreview.domain.Store;
+import com.dohun.nfcreview.repository.CardEventRepository;
 import com.dohun.nfcreview.repository.CardRepository;
 import com.dohun.nfcreview.repository.StoreRepository;
 import com.dohun.nfcreview.service.StatsService.StoreStats;
@@ -27,13 +29,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /**
- * (7부) 통합 테스트: 관리 화면(가게·카드·통계)과 보안 규칙.
+ * 통합 테스트: 관리 화면(가게·카드·통계)과 보안 규칙.
  *
  * WithMockUser: 로그인 과정을 건너뛰고 "ADMIN으로 로그인한 상태"를 만들어요.
  * csrf(): 진짜 화면의 폼처럼 CSRF 토큰을 붙여요. 빼면 403이 나야 정상이에요.
- * 통계 SQL(AT TIME ZONE, FILTER)은 PostgreSQL 전용이라, 진짜 DB로 돌리는 이 테스트가 SQL 오타까지 잡아줘요.
+ * 통계 SQL(CONVERT_TZ, DATE_FORMAT)은 MySQL 전용이라, 진짜 DB로 돌리는 이 테스트가 SQL 오타까지 잡아줘요.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.admin.password=test-password")
 @AutoConfigureMockMvc
 @Transactional
 @WithMockUser(roles = "ADMIN")
@@ -49,6 +51,9 @@ class AdminFlowIntegrationTest {
 
     @Autowired
     CardRepository cardRepository;
+
+    @Autowired
+    CardEventRepository cardEventRepository;
 
     @Test
     void 로그인했어도_CSRF_토큰이_없으면_거부한다() throws Exception {
@@ -134,6 +139,37 @@ class AdminFlowIntegrationTest {
         assertThat(stats.daily().get(0).taps()).isEqualTo(2);    // 맨 위 = 오늘
         assertThat(stats.cards()).hasSize(2);                    // 안 쓴 카드도 나와야 해요 (LEFT JOIN)
         assertThat(stats.cards().get(1).taps()).isZero();
+    }
+
+    @Test
+    void CUSTOM_모드는_홈페이지_주소가_없으면_저장하지_않는다() throws Exception {
+        long before = storeRepository.count();
+
+        mockMvc.perform(post("/admin/stores").with(csrf())
+                        .param("name", "커스텀가게")
+                        .param("reviewUrl", "https://example.com/review")
+                        .param("landingMode", "CUSTOM")
+                        .param("landingUrl", ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/store-form"))
+                .andExpect(model().attributeHasFieldErrors("form", "landingUrl"));
+
+        assertThat(storeRepository.count()).isEqualTo(before);
+    }
+
+    @Test
+    void 가게를_삭제하면_카드와_기록도_함께_지운다() throws Exception {
+        Store store = storeRepository.save(new Store("삭제테스트가게", "https://example.com/review", LandingMode.DIRECT, null));
+        cardRepository.save(new Card("dtest001", store, "1번 테이블"));
+        mockMvc.perform(get("/t/dtest001").header("User-Agent", BROWSER));
+        assertThat(cardEventRepository.countByCardCodeAndEventType("dtest001", EventType.TAP)).isEqualTo(1);
+
+        mockMvc.perform(post("/admin/stores/{id}/delete", store.getId()).with(csrf()))
+                .andExpect(status().isFound());
+
+        assertThat(storeRepository.findById(store.getId())).isEmpty();
+        assertThat(cardRepository.findByStoreIdOrderByIdAsc(store.getId())).isEmpty();
+        assertThat(cardEventRepository.countByCardCodeAndEventType("dtest001", EventType.TAP)).isZero();
     }
 
     private static Long idFrom(String redirectedUrl) {

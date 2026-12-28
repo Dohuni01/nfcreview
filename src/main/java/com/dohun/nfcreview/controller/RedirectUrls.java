@@ -3,7 +3,7 @@ package com.dohun.nfcreview.controller;
 import java.nio.charset.StandardCharsets;
 
 /**
- * (2부) 리다이렉트할 주소를 HTTP 헤더(Location)에 그대로 넣어도 안전한 모양으로 바꿔요.
+ * 리다이렉트할 주소를 HTTP 헤더(Location)에 그대로 넣어도 안전한 모양으로 바꿔요.
  *
  * 왜 필요한가요?
  *  1. HTTP 헤더에는 한글을 그대로 넣을 수 없어요. 사장님이 "...?query=빨간주막"처럼 한글이 든 주소를 붙여넣으면

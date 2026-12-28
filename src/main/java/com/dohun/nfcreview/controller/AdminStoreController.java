@@ -2,6 +2,7 @@ package com.dohun.nfcreview.controller;
 
 import com.dohun.nfcreview.config.AppProperties;
 import com.dohun.nfcreview.controller.form.StoreForm;
+import com.dohun.nfcreview.domain.LandingMode;
 import com.dohun.nfcreview.service.AdminService;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * (5부) 가게·카드 관리 화면.
+ * 가게·카드 관리 화면.
  * 폼 제출(POST) 뒤에는 항상 redirect로 다른 화면을 GET 하게 해요(PRG 패턴).
  * 그래야 새로고침해도 같은 가게가 두 번 등록되지 않아요.
  */
@@ -63,6 +64,7 @@ public class AdminStoreController {
     @PostMapping("/stores")
     public String createStore(@Valid @ModelAttribute("form") StoreForm form, BindingResult bindingResult,
                               RedirectAttributes redirectAttributes) {
+        requireLandingUrlForCustom(form, bindingResult);
         if (bindingResult.hasErrors()) {
             return "admin/store-form"; // 입력값과 에러 메시지를 그대로 든 채 폼을 다시 보여줘요
         }
@@ -90,6 +92,7 @@ public class AdminStoreController {
     public String updateStore(@PathVariable("id") Long id,
                               @Valid @ModelAttribute("form") StoreForm form, BindingResult bindingResult,
                               Model model, RedirectAttributes redirectAttributes) {
+        requireLandingUrlForCustom(form, bindingResult);
         if (bindingResult.hasErrors()) {
             model.addAttribute("storeId", id);
             return "admin/store-form";
@@ -133,5 +136,12 @@ public class AdminStoreController {
         Long storeId = adminService.deleteCard(cardId);
         redirectAttributes.addFlashAttribute("message", "카드를 삭제했어요.");
         return "redirect:/admin/stores/" + storeId;
+    }
+
+    // CUSTOM인데 주소가 비어 있으면 손님은 리뷰로 바로 가고 클릭 기록만 빠져요. 저장할 때 막아요.
+    private static void requireLandingUrlForCustom(StoreForm form, BindingResult bindingResult) {
+        if (form.getLandingMode() == LandingMode.CUSTOM && form.getLandingUrl() == null) {
+            bindingResult.rejectValue("landingUrl", "required", "CUSTOM 모드에서는 홈페이지 주소가 필요해요.");
+        }
     }
 }

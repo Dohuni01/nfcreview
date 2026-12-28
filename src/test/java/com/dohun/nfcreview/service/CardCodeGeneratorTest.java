@@ -7,7 +7,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** (7부) 카드 코드 규칙 검사 */
+/** 카드 코드 규칙 검사 */
 class CardCodeGeneratorTest {
 
     private final CardCodeGenerator generator = new CardCodeGenerator();

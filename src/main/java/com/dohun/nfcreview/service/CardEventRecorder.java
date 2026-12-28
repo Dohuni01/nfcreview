@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * (2부) 기록 한 건을 저장해요. record() 호출 하나가 트랜잭션 하나예요.
+ * 기록 한 건을 저장해요. record() 호출 하나가 트랜잭션 하나예요.
  *
  * TapService와 다른 클래스로 뺀 이유:
  * 스프링의 @Transactional은 "다른 빈이 호출할 때"만 적용돼요. 스프링이 빈을 대리 객체(프록시)로 감싸서

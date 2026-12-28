@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** (7부) 리다이렉트 주소 안전 처리 규칙 */
+/** 리다이렉트 주소 안전 처리 규칙 */
 class RedirectUrlsTest {
 
     @Test

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 /**
- * (2부) 손님이 들어오는 입구. HTTP만 담당하고, 규칙은 TapService에 맡겨요.
+ * 손님이 들어오는 입구. HTTP만 담당하고, 규칙은 TapService에 맡겨요.
  *
  *  /t/{code}   (t = tap)    카드 태그 → TAP 기록 → DIRECT: 리뷰 URL로 / CUSTOM: 정적 홈페이지로
  *  /go/{code}               리뷰 버튼 → CLICK 기록 → 네이버 리뷰로

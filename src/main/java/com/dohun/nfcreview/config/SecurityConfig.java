@@ -12,7 +12,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * (4부) 누가 어디에 들어올 수 있는지 정하는 곳.
+ * 누가 어디에 들어올 수 있는지 정하는 곳.
  * 요청은 컨트롤러에 닿기 전에 이 규칙(필터 체인)을 먼저 통과해야 해요.
  */
 @Configuration
