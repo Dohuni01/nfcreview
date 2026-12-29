@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import java.security.SecureRandom;
 
 /**
- * (5부) 카드 코드 생성기. 예: "k7Pq2xMz"
+ * 카드 코드 생성기. 예: "k7Pq2xMz"
  *
  * SecureRandom: 다음 값을 예측할 수 없는 난수예요. 일반 Random은 규칙을 알면 다음 값을 맞힐 수 있어서,
  * 누가 남의 가게 카드 주소를 알아내 통계를 부풀릴 수 있어요.

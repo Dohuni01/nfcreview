@@ -1,58 +1,102 @@
 # NFC 리뷰 카드 서버
 
-매장 테이블의 NFC 카드를 태그한 손님을 네이버 리뷰로 연결하고, 태그와 리뷰 버튼 클릭을 기록해 카드(테이블)별·날짜별 통계를 보여주는 서비스입니다. 실제 매장(빨간주막)에 배포해 운영하는 것을 목표로 만들었습니다.
+테이블의 NFC 카드를 태그한 손님을 네이버 리뷰로 보내고, 어느 테이블에서 언제 태그했는지 보여주는 서비스입니다.
+
+- **개인 프로젝트** (기획, 개발 전체)
+- **기술**: Java 21, Spring Boot 4.1, Spring Data JPA, Spring Security, MySQL 8, Flyway, Thymeleaf, Docker, GitHub Actions
+
+## 왜 만들었나
+
+홀서빙 아르바이트를 하던 가게는 조명이 어두워 손님이 QR 코드를 찍기 어려웠습니다. 카메라 없이 폰만 대면 리뷰 페이지가 열리도록 NFC 카드를 만들었고, 카드를 어디에 두면 좋을지 알기 위해 태그 기록 서버를 붙였습니다.
+
+## 지금은 서버 없이 운영합니다
+
+서버로 방문 수와 전환율을 보면서 리뷰 혜택을 바꿔 봤지만 눈에 띄는 차이가 없었습니다. 매장 한 곳에는 통계보다 관리할 것이 없는 편이 낫다고 판단해, 실제 매장은 정적 페이지로 바꿔 운영하고 있습니다.
+
+이 저장소는 그 전까지 만든 서버입니다. 매장이 늘어 카드별 관리가 필요해지면 다시 쓸 수 있게 테스트와 배포 설정을 유지합니다.
 
 ## 동작 흐름
 
 ```mermaid
 flowchart LR
     P[손님 폰] -- NFC 태그 --> T["/t/{code}<br/>TAP 기록"]
-    T -- DIRECT 모드<br/>302 --> N[네이버 리뷰]
-    T -- CUSTOM 모드<br/>302 --> L[내 홈페이지]
+    T -- DIRECT 모드 --> N[네이버 리뷰]
+    T -- CUSTOM 모드 --> L[가게 홈페이지]
     L -- 리뷰 버튼 --> G["/go/{code}<br/>CLICK 기록"]
-    G -- 302 --> N
+    G --> N
     A[관리자] --> M["/admin<br/>가게·카드 관리, 통계"]
 ```
 
-## 기술 스택
+- **DIRECT**: 태그하면 바로 네이버 리뷰로 이동합니다. 태그와 클릭 수가 항상 같아 전환율은 보여주지 않습니다.
+- **CUSTOM**: 가게 홈페이지를 거쳐 리뷰로 이동합니다. 태그한 손님 중 몇 명이 리뷰 버튼을 눌렀는지 알 수 있습니다.
 
-- Java 21, Spring Boot 4.1 (Spring MVC, Thymeleaf, Spring Security)
-- Spring Data JPA (Hibernate 7), Flyway, MySQL 8
-- Docker, Docker Compose, Caddy(자동 HTTPS), GitHub Actions, AWS EC2
+관리자 화면에서는 가게와 카드 관리, 일별·카드별 통계, 요일×시간 히트맵, CSV 내보내기를 제공합니다.
 
-## 핵심 설계 결정
+## 어려웠던 문제
 
-- **기록 실패가 손님을 막지 않는다**: 이벤트 저장을 별도 트랜잭션(별도 빈)으로 분리하고 예외를 격리해, 저장이 실패해도 리다이렉트는 항상 성공합니다.
-- **DB 장애 시 마지막으로 성공한 조회 결과로 대체**: 카드별 최근 조회 결과를 불변 스냅샷(record)으로 메모리에 보관하고, 커넥션 타임아웃을 3초로 줄여 장애 중에도 손님이 오래 기다리지 않게 했습니다. 장애 중에는 기록 시도를 생략합니다.
-- **리다이렉트 주소 안전 처리**: 관리자가 입력한 리뷰 주소에 한글이 있으면 Tomcat이 Location 헤더를 제거해 손님이 빈 화면에 멈추고(CLICK은 기록돼 통계로는 드러나지 않음), `{`가 있으면 URI 템플릿으로 해석되어 500이 납니다. 리다이렉트 직전에 RFC 3986 밖의 문자만 퍼센트 인코딩해 해결했습니다(기존 `%XX`는 유지).
-- **DIRECT / CUSTOM 두 가지 랜딩 모드**: DIRECT는 NFC 탭 즉시 네이버 리뷰로 이동(TAP+CLICK 동시 기록), CUSTOM은 가게가 직접 만든 정적 페이지를 거쳐 리뷰로 이동(TAP 후 CLICK 별도 기록)합니다.
-- **UTC 저장, 한국 날짜 집계**: `Instant`/`TIMESTAMP(6)`로 저장하고 `CONVERT_TZ`로 집계해 서버 시간대와 무관하게 정확한 일별 통계를 냅니다. 집계는 DB의 `GROUP BY`/`CASE WHEN`으로 처리하고 빈 날짜는 애플리케이션에서 채웁니다.
-- **스키마는 Flyway, Hibernate는 validate만**: 모든 DB 변경이 버전 관리되고, 엔티티와 스키마가 어긋나면 애플리케이션이 시작되지 않습니다.
-- **추측 불가능한 카드 코드**: `SecureRandom` 기반 8자리 코드(혼동 문자 제외)로 카드 주소 추측과 통계 조작을 막습니다.
-- **봇 방문 제외**: 카카오톡 링크 미리보기, 네이버 Yeti 같은 크롤러는 User-Agent로 걸러 집계에서 뺍니다. 네이버·카카오톡 인앱 브라우저로 들어온 실제 손님이 걸러지지 않도록 테스트로 고정했습니다.
-- **운영 설정은 기본값 없이**: `prod` 프로필은 환경변수를 `${VAR:}`(없으면 빈 값)로 받고 `@Validated`로 검증해 필수 값이 빠지면 시작하지 않습니다. `${VAR}`로 두면 스프링이 해석하지 못한 자리표시자를 문자열 그대로 바인딩해, 관리자 비밀번호가 `${ADMIN_PASSWORD}`인 채로 기동되는 문제를 확인하고 고쳤습니다.
-- **테스트를 통과해야만 배포**: GitHub Actions에서 MySQL 서비스 컨테이너로 통합 테스트를 돌린 뒤 이미지를 커밋 SHA로 태깅해 배포하고, SHA 태그로 즉시 롤백할 수 있습니다.
+### 1. 서버에 문제가 생겨도 손님은 리뷰 페이지로 가야 한다
 
-## 로컬 실행
+기록은 손님에게 중요하지 않습니다. 그래서 기록 저장을 별도 트랜잭션으로 분리하고, 실패해도 이동은 계속되게 했습니다. DB가 멈추면 마지막으로 성공한 조회 결과로 손님을 보내고, 오래 기다리지 않도록 커넥션 타임아웃을 3초로 줄였습니다.
+
+→ [`TapService`](src/main/java/com/dohun/nfcreview/service/TapService.java), [`TapServiceTest`](src/test/java/com/dohun/nfcreview/service/TapServiceTest.java)
+
+### 2. 클릭은 기록되는데 손님은 빈 화면을 본다
+
+리뷰 주소에 한글이 있으면 Tomcat이 `Location` 헤더를 지웁니다. 손님은 빈 화면에 멈추는데 통계에는 정상 클릭으로 남아 알아채기 어려웠습니다. 이동 직전에 주소로 쓸 수 없는 글자만 퍼센트 인코딩해 해결했습니다.
+
+→ [`RedirectUrls`](src/main/java/com/dohun/nfcreview/controller/RedirectUrls.java)
+
+### 3. 환경변수를 빠뜨리면 비밀번호가 `${ADMIN_PASSWORD}`가 된다
+
+스프링은 찾지 못한 `${ADMIN_PASSWORD}`를 글자 그대로 넣고 실행됩니다. 공개 저장소를 본 사람이면 누구나 로그인할 수 있는 상태입니다. 값이 없으면 빈 값이 되게 하고, 빈 값이면 앱이 켜지지 않게 막았습니다.
+
+→ [`AppProperties`](src/main/java/com/dohun/nfcreview/config/AppProperties.java)
+
+## 그 밖의 설계 결정
+
+| 결정 | 이유 |
+| --- | --- |
+| 시각은 UTC로 저장하고 한국 날짜로 집계 | 서버 시간대가 바뀌어도 통계가 같음 |
+| 스키마는 Flyway가 만들고 Hibernate는 검사만 함 | 테이블과 엔티티가 어긋나면 실행 단계에서 바로 드러남 |
+| 카드 코드는 `SecureRandom` 8자리 | 주소를 추측해 통계를 부풀리는 것을 막음 |
+| 링크 미리보기와 검색 로봇은 기록에서 제외 | 네이버·카카오톡 앱으로 들어온 실제 손님은 빠지지 않게 테스트로 고정 |
+| 기록 삭제는 쿼리 한 번으로 처리 | 메서드 이름으로 만든 삭제는 기록을 하나씩 지워 느려짐 |
+
+## 실행
+
+Docker만 있으면 됩니다.
 
 ```bash
 docker compose up --build
 ```
 
-→ http://localhost:8080/admin (기본 계정: `admin` / `admin1234`)
+http://localhost:8080/admin 에 `admin` / `admin1234`로 로그인합니다. 이 계정은 `compose.yaml`에만 있는 로컬용입니다.
 
-환경변수로 직접 실행하려면:
+Docker 없이 앱만 실행하려면 MySQL과 `ADMIN_PASSWORD`(8자 이상)가 필요합니다.
 
-```bash
-DB_URL=jdbc:mysql://localhost:3307/nfcreview?serverTimezone=UTC \
-DB_USERNAME=nfcreview DB_PASSWORD=localpass \
-./gradlew bootRun
+```cmd
+docker compose up -d db
+set ADMIN_PASSWORD=원하는비밀번호
+gradlew.bat bootRun
 ```
 
-## 배포 구조
+## 테스트
 
-`deploy/compose.yaml`: Caddy(HTTPS, 리버스 프록시) → Spring Boot 앱 → MySQL. 앱과 DB 포트는 외부에 노출하지 않고, 비밀값은 서버의 `.env`로만 주입합니다. 로그는 크기 제한으로 회전하고, DB는 매일 백업합니다.
+테스트 25개가 있습니다. 통합 테스트는 실제 MySQL을 사용합니다.
 
-## 문서
+```cmd
+docker compose up -d db
+gradlew.bat test
+```
 
-`docs/` 폴더에 이 프로젝트를 처음부터 만드는 과정을 11개 파트로 정리했습니다. `docs/00-start.md`부터 보세요.
+## 배포 구성
+
+`deploy/compose.yaml`은 Caddy(HTTPS) → Spring Boot → MySQL 구성입니다. 앱과 DB 포트는 외부에 열지 않고, 비밀값은 서버의 `.env`로만 넣습니다. DB 백업은 `deploy/backup.sh`를 cron에 등록해 사용합니다.
+
+`main`에 올리면 GitHub Actions가 테스트를 돌리고, 통과했을 때만 이미지를 만듭니다. 서버 반영 단계는 지금 서버를 운영하지 않아 꺼 두었고, 저장소 변수 `DEPLOY_ENABLED`를 `true`로 바꾸면 다시 켜집니다.
+
+## 한계
+
+- 실제로 리뷰를 썼는지는 네이버에서만 알 수 있어 버튼 클릭까지만 기록합니다.
+- 관리자 계정이 하나라서 사장님마다 계정을 나눠 줄 수 없습니다.
+- 로그인 시도 횟수 제한이 없습니다.

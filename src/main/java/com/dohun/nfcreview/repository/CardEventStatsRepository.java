@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * (6부) 통계 전용 저장소. 읽기만 해요.
+ * 통계 전용 저장소. 읽기만 해요.
  * MySQL 전용 문법(CONVERT_TZ, DATE_FORMAT, CASE WHEN)이 필요해서 SQL을 직접 써요(nativeQuery).
  * 결과는 아래 인터페이스로 받는데, SQL 별칭(AS day)과 getter 이름(getDay)이 같아야 연결돼요.
  */

@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * (5부) 관리 화면의 규칙.
+ * 관리 화면의 규칙.
  * 클래스에 readOnly = true를 기본으로 걸고, 데이터를 바꾸는 메서드에만 @Transactional을 다시 붙여요.
  * 읽기 전용 트랜잭션은 조금 더 가볍고, 실수로 값이 바뀌는 걸 막아줘요.
  */

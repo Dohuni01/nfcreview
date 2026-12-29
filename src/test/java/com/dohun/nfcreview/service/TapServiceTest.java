@@ -23,7 +23,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * (7부) 단위 테스트: DB 없이 TapService의 규칙("손님 경로 3원칙")만 빠르게 검사해요.
+ * 단위 테스트: DB 없이 TapService의 규칙("손님 경로 3원칙")만 빠르게 검사해요.
  * DB 대신 가짜 객체(@Mock)를 넣어서 "저장이 실패했다면", "DB가 죽었다면" 같은 상황을 마음대로 만들어요.
  */
 @ExtendWith(MockitoExtension.class)

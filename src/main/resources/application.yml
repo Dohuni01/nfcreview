@@ -1,10 +1,8 @@
-# 괄호 안의 숫자는 이 줄을 추가하는 파트예요. 예: (1부)
-
 spring:
   application:
     name: nfcreview
 
-  # (1부) DB 연결. ${이름:기본값} → 환경변수가 있으면 그 값, 없으면 기본값(로컬 개발용)
+  # DB 연결. ${이름:기본값} → 환경변수가 있으면 그 값, 없으면 기본값(로컬 개발용)
   # 읽는 순서: DB_URL 등(직접 넣은 값) → Railway MySQL이 주는 MYSQLHOST 등 → 로컬 기본값
   datasource:
     url: ${DB_URL:jdbc:mysql://${MYSQLHOST:localhost}:${MYSQLPORT:3307}/${MYSQLDATABASE:nfcreview}?serverTimezone=UTC&allowPublicKeyRetrieval=true}
@@ -14,37 +12,39 @@ spring:
     hikari:
       connection-timeout: 3000
 
-  # (1부) 테이블은 Flyway(db/migration의 SQL)가 만들고, Hibernate는 "엔티티와 테이블이 맞는지"만 검사해요
+  # 테이블은 Flyway(db/migration의 SQL)가 만들고, Hibernate는 "엔티티와 테이블이 맞는지"만 검사해요
   jpa:
     hibernate:
       ddl-auto: validate
     open-in-view: false # 요청이 끝날 때까지 DB 연결을 붙잡아두지 않게
 
-  # (3부) 개발 중엔 HTML을 고치면 바로 반영 (운영에선 application-prod.yml에서 true)
+  # 개발 중엔 HTML을 고치면 바로 반영 (운영에선 application-prod.yml에서 true)
   thymeleaf:
     cache: false
 
-  # (6부) 화면 언어를 한국어로 고정. 없으면 브라우저 언어를 따라가서, 영어로 설정된 폰에서는
+  # 화면 언어를 한국어로 고정. 없으면 브라우저 언어를 따라가서, 영어로 설정된 폰에서는
   # 통계의 요일이 "09.24 (Thu)"처럼 나와요. 한국 가게용 서비스라 항상 "09.24 (목)"으로.
   web:
     locale: ko_KR
     locale-resolver: fixed
 
-# (4부) 우리 앱만의 설정 → config/AppProperties.java로 받아요
+# 우리 앱만의 설정 → config/AppProperties.java로 받아요
 app:
   base-url: ${APP_BASE_URL:http://localhost:8080} # NFC 카드에 쓸 주소의 앞부분
   admin:
-    username: ${ADMIN_USERNAME:dohun}
-    password: ${ADMIN_PASSWORD:00000000} # 로컬 전용 기본값(AppProperties 규칙상 8자 이상). 운영에선 반드시 환경변수로
+    username: ${ADMIN_USERNAME:admin}
+    # 기본 비밀번호를 두지 않아요. 저장소가 공개라서, 기본값이 있으면 누구나 관리자로 로그인할 수 있어요.
+    # 비어 있으면 AppProperties 검증에 걸려 앱이 켜지지 않아요.
+    password: ${ADMIN_PASSWORD:}
 
-# (9부) 밖으로 여는 관리용 주소는 /actuator/health 하나만
+# 밖으로 여는 관리용 주소는 /actuator/health 하나만
 management:
   endpoints:
     web:
       exposure:
         include: health
 
-# (1부) 실행되는 SQL을 콘솔에 보여줘요 (공부용)
+# 실행되는 SQL을 콘솔에 보여줘요 (공부용)
 logging:
   level:
     org.hibernate.SQL: debug

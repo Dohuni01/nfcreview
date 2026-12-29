@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--
-  (4부) 여러 관리 화면이 같이 쓰는 조각(fragment)들.
+  여러 관리 화면이 같이 쓰는 조각(fragment)들.
   다른 화면에서 th:replace="~{admin/fragments :: 조각이름}" 으로 가져다 써요.
 -->
 <head th:fragment="head(title)">
@@ -20,7 +20,7 @@
   </form>
 </header>
 
-<!-- (5부) redirect 뒤에 한 번만 보여줄 메시지 (addFlashAttribute로 넘긴 값) -->
+<!-- redirect 뒤에 한 번만 보여줄 메시지 (addFlashAttribute로 넘긴 값) -->
 <div th:fragment="flash">
   <div class="flash" th:if="${message}" th:text="${message}">성공 메시지</div>
   <div class="alert" th:if="${error}" th:text="${error}">에러 메시지</div>

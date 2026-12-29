@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * (6부) 통계 계산. 세는 일은 DB가 하고(GROUP BY), 여기서는 모양을 다듬어요.
+ * 통계 계산. 세는 일은 DB가 하고(GROUP BY), 여기서는 모양을 다듬어요.
  */
 @Service
 @Transactional(readOnly = true)

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-// (4부) application.yml의 app.* 값을 자바 객체로 받아요.
+// application.yml의 app.* 값을 자바 객체로 받아요.
 //   app.base-url       → baseUrl()
 //   app.admin.username → admin().username()
 // 검증 규칙에 안 맞으면(빈 값, 8자 미만 비밀번호) 앱이 아예 안 켜져요.

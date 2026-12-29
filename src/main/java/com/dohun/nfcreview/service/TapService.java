@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
- * (2부) 손님 흐름의 규칙을 모아둔 곳.
+ * 손님 흐름의 규칙을 모아둔 곳.
  *
  * 손님 경로 3원칙
  *  1. 기록이 실패해도 손님은 무조건 다음 페이지로 간다.       → recordSafely()의 try-catch

@@ -1,4 +1,4 @@
-# (10부) main에 push → 테스트 → 이미지 빌드·업로드 → 서버 반영
+# main에 push → 테스트 → 이미지 빌드·업로드 → 서버 반영
 name: test-build-deploy
 
 on:
@@ -69,8 +69,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # 지금은 서버를 운영하지 않아서 기본으로 꺼 둬요. 다시 켜려면 저장소 변수 DEPLOY_ENABLED를 true로 만들어요.
   deploy:
     needs: build-and-push
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: production-deploy     # 배포가 동시에 두 개 돌지 않게

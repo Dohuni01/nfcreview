@@ -23,13 +23,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * (7부) 통합 테스트: 진짜 스프링 + 진짜 DB로 손님 흐름 전체를 요청 단위로 확인해요.
+ * 통합 테스트: 진짜 스프링 + 진짜 DB로 손님 흐름 전체를 요청 단위로 확인해요.
  * 로컬에선 application.yml의 DB, GitHub Actions에선 잠깐 띄운 MySQL을 써요.
  *
  * MockMvc: 서버를 띄우지 않고 가짜 HTTP 요청을 보내는 도구. Spring Boot 4부터는 @AutoConfigureMockMvc가 필요해요.
  * Transactional: 테스트가 끝나면 DB 변경을 전부 되돌려요(롤백). DB에 테스트 데이터가 쌓이지 않아요.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.admin.password=test-password")
 @AutoConfigureMockMvc
 @Transactional
 class TapFlowIntegrationTest {
@@ -63,14 +63,14 @@ class TapFlowIntegrationTest {
     }
 
     @Test
-    void CUSTOM_모드_태그하면_TAP을_기록하고_정적_홈페이지로_보낸다() throws Exception {
+    void CUSTOM_모드_태그하면_TAP을_기록하고_리뷰_버튼_주소를_붙여_정적_홈페이지로_보낸다() throws Exception {
         Store customStore = storeRepository.save(new Store("커스텀가게",
                 "https://example.com/naver-review", LandingMode.CUSTOM, "https://example.com/landing"));
         cardRepository.save(new Card("itest003", customStore, "커스텀 카드"));
 
         mockMvc.perform(get("/t/itest003").header("User-Agent", "Mozilla/5.0 Test"))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("https://example.com/landing"));
+                .andExpect(redirectedUrl("https://example.com/landing?go=http://localhost:8080/go/itest003"));
 
         assertThat(cardEventRepository.countByCardCodeAndEventType("itest003", EventType.TAP)).isEqualTo(1);
     }

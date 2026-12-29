@@ -16,7 +16,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** (6부) 가게별 통계 화면 */
+/** 가게별 통계 화면 */
 @Controller
 public class AdminStatsController {
 
